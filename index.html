@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot Wheels 2024-2025-2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f1115;color:#f2f2f2}
+header{max-width:1100px;margin:auto;padding:20px 16px 8px}h1{margin:0 0 6px;font-size:24px}
+p.lead{color:#b9c0cc}.bar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+input,select,button,textarea{padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#1a1e27;color:#fff;font-size:14px}
+button{cursor:pointer}button.primary{background:#ffd166;color:#111;font-weight:700}
+.stats{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#1a1e27;border:1px solid #2a2f3a;border-radius:12px;padding:10px 14px;min-width:110px}.stat b{display:block;font-size:22px}
+main{max-width:1100px;margin:auto;padding:0 16px 80px}
+h2.cat{margin:28px 0 8px;font-size:20px;border-bottom:2px solid #ffd166;padding-bottom:6px}h2.cat span{color:#aab2c0;font-size:14px;font-weight:400}
+.card{background:#171a21;border:1px solid #2a2f3a;border-radius:14px;margin:10px 0;overflow:hidden}
+.card.owned{border-color:#2fbf71}.row{display:flex;gap:10px;align-items:center;padding:12px 14px;flex-wrap:wrap}
+.num{color:#ffd166;font-weight:800;min-width:74px}.name{flex:1;min-width:200px;font-weight:700;font-size:16px}.meta{color:#aab2c0;font-size:13px;width:100%}
+.count{font-size:12px;color:#7ee2a8;font-weight:700}.tag{font-size:11px;padding:3px 8px;border-radius:20px;background:#333}.tag.th{background:#8a6d00}.tag.sth{background:#ffd700;color:#000}.tag.zamac{background:#bbb;color:#000}.tag.red{background:#a00}.tag.excl{background:#6a4cff}
+details.var{border-top:1px solid #2a2f3a;background:#12151c}details.var summary{cursor:pointer;padding:12px 14px;font-weight:700;list-style:none}
+.vars{padding:0 14px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:650px){.vars{grid-template-columns:1fr}}
+.var{display:flex;gap:8px;align-items:center;background:#1a1e27;border:1px solid #2a2f3a;border-radius:10px;padding:9px}
+.var:has(input:checked){border-color:#2fbf71;background:#14301f}.var input[type=checkbox]{width:20px;height:20px;accent-color:#2fbf71}
+.vlabel{flex:1;font-size:13px}.code{font-family:monospace;font-weight:800;color:#ffd166}
+#status{background:#1a1e27;border:1px solid #ffd166;border-radius:12px;padding:12px;margin:12px 0}
+.empty{padding:30px;text-align:center;color:#aab2c0}
+</style></head>
+<body><header>
+<h1>🏎️ Hot Wheels — Mainline 2024 · 2025 · 2026</h1>
+<p class="lead">Apri la tendina di una macchina e spunta <b>ogni variante che hai</b> — Normale 1° / 2° / 3° colore, TH, STH, Zamac, Red Edition, Esclusiva. Tutto si salva da solo.</p>
+<div id="status">⏳ Carico le liste… Se resti qui, premi “↻ Ricarica” oppure “+ Aggiungi macchina” sotto: la pagina è modificabile anche senza internet.</div>
+<div class="stats">
+<div class="stat"><b id="cVar">0</b>varianti in possesso</div>
+<div class="stat"><b id="cCars">0</b>macchine con almeno 1 variante</div>
+<div class="stat"><b id="cTH">0</b>TH in possesso</div>
+<div class="stat"><b id="cSTH">0</b>STH in possesso</div>
+<div class="stat"><b id="cTot">0</b>varianti totali</div>
+</div>
+<div class="bar">
+<input id="q" type="search" placeholder="Cerca nome, numero o codice… es. El Segundo, 096, JJK51" style="flex:1;min-width:200px">
+<select id="y"><option value="all">Tutti gli anni</option><option>2024</option><option>2025</option><option>2026</option></select>
+<select id="cat"><option value="all">Tutte le categorie</option></select>
+<select id="f"><option value="all">Tutte</option><option value="owned">Solo in possesso</option><option value="th">Solo con TH</option><option value="sth">Solo con STH</option></select>
+</div>
+<div class="bar">
+<button class="primary" id="add">+ Aggiungi macchina</button>
+<button id="reload">↻ Ricarica liste</button>
+<button id="exp">⬇ Esporta backup</button>
+<label style="cursor:pointer;padding:10px 12px;border-radius:10px;border:1px solid #2a2f3a;background:#1a1e27">⬆ Importa backup <input id="imp" type="file" accept=".json" hidden></label>
+<button id="reset">Azzera tutto</button>
+</div>
+</header><main id="list"></main>
+<script>
+let ALL=[]; let MANUAL=[];
+let S=JSON.parse(localStorage.getItem('hw3')||'{}');
+try{ MANUAL=JSON.parse(localStorage.getItem('hw_manual')||'[]'); }catch(e){MANUAL=[];}
+function save(){localStorage.setItem('hw3',JSON.stringify(S));}
+function clean(s){return (s||'').replace(/\[\[([^\]|]+)\|([^\]]+)\]\]/g,'$2').replace(/\[\[([^\]]+)\]\]/g,'$1').replace(/'''/g,'').replace(/''/g,'').replace(/\*\*/g,'').replace(/<[^>]+>/g,'').trim();}
+function typeOf(extra){const e=(extra||'').toLowerCase(); if(e.includes('super treasure'))return 'sth'; if(e.includes('treasure'))return 'th'; if(e.includes('zamac')||e.includes('zamak'))return 'zamac'; if(e.includes('red edition'))return 'red'; if(e.includes('exclusive')||e.includes('dollar')||e.includes('kroger')||e.includes('target')||e.includes('walmart')||e.includes('walgreens'))return 'excl'; return 'normale';}
+function labelOf(v){if(v.type==='sth')return 'STH — Super Treasure Hunt'; if(v.type==='th')return 'TH — Treasure Hunt'; if(v.type==='zamac')return 'Zamac'; if(v.type==='red')return 'Red Edition'; if(v.type==='excl')return 'Esclusiva negozio'; return 'Normale';}
+function parseWikitext(year,txt){
+  const rows=[];
+  txt.split('\n').forEach(line=>{ line=line.trim(); if(!line.startsWith('|'))return; if(line.startsWith('|-')||line.startsWith('|}'))return;
+    const parts=line.replace(/^\|\s*/,'').split(/\s*\|\s*/); if(parts.length<4)return;
+    const code=clean(parts[0]).toUpperCase(); const num=parseInt(clean(parts[1]),10);
+    if(!code||!num||!/^[A-Z0-9]{4,6}$/.test(code))return;
+    let name=clean(parts[2]); let series=clean(parts[3]); let extra=clean(parts.slice(4).join(' | '));
+    series=series.split('New for')[0].trim();
+    let color=''; const m=name.match(/\(([^)]+Color[^)]*)\)/i); if(m)color=m[1];
+    name=name.replace(/\s*\([^)]*Color[^)]*\)/gi,'').replace(/\s*\([^)]*Zamac[^)]*\)/gi,'').trim();
+    rows.push({year,num,name,series,code,extra,color});
+  }); return rows;
+}
+async function fetchText(url){ const r=await fetch(url); if(!r.ok) throw new Error('HTTP '+r.status); return await r.text(); }
+async function loadYear(year){
+  const direct=`https://hotwheels.fandom.com/api.php?action=parse&page=List_of_${year}_Hot_Wheels&prop=wikitext&format=json&origin=*`;
+  let lastErr=null;
+  // 1) diretto
+  try{ const t=await fetchText(direct); const j=JSON.parse(t); return parseWikitext(year, j.parse.wikitext['*']); }catch(e){ lastErr=e; }
+  // 2) via proxy (funziona anche se apri il file scaricato, file://)
+  try{ const proxy='https://api.allorigins.win/raw?url='+encodeURIComponent(direct); const t=await fetchText(proxy); const j=JSON.parse(t); return parseWikitext(year, j.parse.wikitext['*']); }catch(e){ lastErr=e; }
+  // 3) pagina raw via proxy
+  try{ const raw='https://hotwheels.fandom.com/wiki/List_of_'+year+'_Hot_Wheels?action=raw'; const proxy='https://api.allorigins.win/raw?url='+encodeURIComponent(raw); const t=await fetchText(proxy); return parseWikitext(year,t); }catch(e){ lastErr=e; }
+  throw lastErr||new Error('caricamento fallito');
+}
+async function loadAll(){
+  document.getElementById('status').textContent='⏳ Carico le liste 2024 · 2025 · 2026… (se sei senza internet, usa + Aggiungi macchina)';
+  try{
+    const allRows=(await Promise.all([2024,2025,2026].map(loadYear))).flat();
+    const map=new Map();
+    allRows.forEach(r=>{ const key=`${r.year}-${r.num}-${r.name}-${r.series}`; if(!map.has(key)) map.set(key,{year:r.year,num:r.num,name:r.name,series:r.series,variants:[],manual:false});
+      const g=map.get(key); if(!g.variants.some(v=>v.code===r.code)){ const type=typeOf(r.extra+' '+r.color); g.variants.push({code:r.code,type,extra:r.extra,color:r.color}); } });
+    ALL=[...map.values()];
+    const order={normale:0,th:1,sth:2,zamac:3,red:4,excl:5};
+    ALL.forEach(g=>g.variants.sort((a,b)=>(order[a.type]-order[b.type])||a.code.localeCompare(b.code)));
+    document.getElementById('status').textContent=`✅ Caricate ${ALL.length} macchine — ${allRows.length} varianti con codice. Ora puoi flaggare tutto. Se una macchina manca, usa + Aggiungi macchina.`;
+  }catch(e){
+    document.getElementById('status').textContent='⚠️ Non sono riuscito a caricare le liste da internet ('+(e.message||e)+'). La pagina resta modificabile: premi + Aggiungi macchina per inserire le tue, oppure premi ↻ Ricarica quando hai internet / dopo averla messa su GitHub Pages.';
+    ALL=[];
+  }
+  buildCatOptions(); render();
+}
+function allItems(){ return [...ALL, ...MANUAL]; }
+function buildCatOptions(){
+  const cats=[...new Set(allItems().map(x=>x.series))].sort((a,b)=>a.localeCompare(b,'it'));
+  const sel=document.getElementById('cat'); const cur=sel.value;
+  sel.innerHTML='<option value="all">Tutte le categorie</option>'+cats.map(c=>`<option>${c.replace(/"/g,'&quot;')}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur)) sel.value=cur;
+}
+function updateCounts(){
+  const items=allItems();
+  document.getElementById('cTot').textContent=items.reduce((a,g)=>a+g.variants.length,0);
+  let owned=0, th=0, sth=0; const cars=new Set();
+  items.forEach(g=>g.variants.forEach(v=>{ const k=`v_${g.year}-${g.num}-${v.code}`; if(S[k]){owned++; cars.add(g.year+'-'+g.num); if(v.type==='th')th++; if(v.type==='sth')sth++;}}));
+  document.getElementById('cVar').textContent=owned; document.getElementById('cCars').textContent=cars.size;
+  document.getElementById('cTH').textContent=th; document.getElementById('cSTH').textContent=sth;
+}
+function render(){
+  const q=document.getElementById('q').value.toLowerCase(); const y=document.getElementById('y').value; const cat=document.getElementById('cat').value; const f=document.getElementById('f').value;
+  const groups={};
+  allItems().forEach(g=>{
+    if(y!=='all'&&String(g.year)!==y)return; if(cat!=='all'&&g.series!==cat)return;
+    const hay=(g.name+' '+g.num+' '+g.variants.map(v=>v.code).join(' ')).toLowerCase(); if(q&&!hay.includes(q))return;
+    if(f==='owned'&&!g.variants.some(v=>S[`v_${g.year}-${g.num}-${v.code}`]))return;
+    if(f==='th'&&!g.variants.some(v=>v.type==='th'))return;
+    if(f==='sth'&&!g.variants.some(v=>v.type==='sth'))return;
+    (groups[g.series]=groups[g.series]||[]).push(g);
+  });
+  const main=document.getElementById('list');
+  if(!Object.keys(groups).length){ main.innerHTML='<div class="empty">Ancora niente da mostrare.<br><br><button class="primary" onclick="document.getElementById(\'add\').click()" style="padding:12px 18px">+ Aggiungi la prima macchina</button><br><br>Oppure premi ↻ Ricarica liste in alto.</div>'; updateCounts(); return; }
+  let out='';
+  Object.keys(groups).sort((a,b)=>a.localeCompare(b,'it')).forEach(series=>{
+    const list=groups[series].sort((a,b)=>a.name.localeCompare(b.name,'it')||a.year-b.year||a.num-b.num);
+    out+=`<h2 class="cat">${series} <span>(${list.length} macchine)</span></h2>`;
+    list.forEach(g=>{
+      const ownedCount=g.variants.filter(v=>S[`v_${g.year}-${g.num}-${v.code}`]).length;
+      const tags=[...new Set(g.variants.map(v=>v.type))].filter(t=>t!=='normale').map(t=>`<span class="tag ${t}">${t==='th'?'TH':t==='sth'?'STH':t==='zamac'?'ZAMAC':t==='red'?'RED EDITION':'ESCLUSIVA'}</span>`).join(' ');
+      const vars=g.variants.map(v=>{ const k=`v_${g.year}-${g.num}-${v.code}`; const checked=S[k]?'checked':'';
+        return `<label class="var"><input type="checkbox" data-k="${k}" ${checked}><span class="vlabel"><b>${labelOf(v)}</b><br><span style="color:#aab2c0;font-size:12px">${v.color||''} ${v.extra? '· '+v.extra:''}</span></span><span class="code">${v.code}</span><span class="tag ${v.type}">${v.type.toUpperCase()}</span></label>`; }).join('');
+      const mid = g.manual ? `manual-${g.year}-${g.num}-${g.name}` : `${g.year}-${g.num}`;
+      out+=`<article class="card ${ownedCount?'owned':''}"><div class="row"><span class="num">${String(g.num).padStart(3,'0')}/250</span><span class="name">${g.name}</span><span>${tags}</span><span class="count">${ownedCount? '✓ '+ownedCount+' variante'+(ownedCount>1?'i':'') : ''}</span>${g.manual?`<button data-del="${mid}">🗑 Elimina</button>`:''}</div>
+      <div class="meta" style="padding:0 14px 10px">${g.year} · ${g.series} · ${g.variants.length} varianti con codice</div>
+      <details class="var"><summary>▸ Tendina varianti — spunta quelle che hai (${g.variants.length})</summary><div class="vars">${vars}</div>
+      <div style="padding:0 14px 14px"><input class="note" data-k="n_${g.year}-${g.num}-${g.name}" placeholder="Note: colore, case, dove trovata…" value="${(S[`n_${g.year}-${g.num}-${g.name}`]||'').replace(/"/g,'&quot;')}" style="width:100%"></div></details></article>`;
+    });
+  });
+  main.innerHTML=out;
+  main.querySelectorAll('input[type=checkbox]').forEach(cb=>cb.onchange=()=>{S[cb.dataset.k]=cb.checked;save();render();});
+  main.querySelectorAll('input.note').forEach(inp=>inp.oninput=()=>{S[inp.dataset.k]=inp.value;localStorage.setItem('hw3',JSON.stringify(S));});
+  main.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ const id=b.dataset.del; MANUAL=MANUAL.filter(m=>`manual-${m.year}-${m.num}-${m.name}`!==id); localStorage.setItem('hw_manual',JSON.stringify(MANUAL)); buildCatOptions(); render(); });
+  updateCounts();
+}
+['q','y','cat','f'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('add').onclick=()=>{
+  const year=parseInt(prompt('Anno (2024, 2025 o 2026)?','2026')||'2026',10);
+  const num=parseInt(prompt('Numero /250 (es. 96)?','1')||'1',10);
+  const name=prompt('Nome macchina (es. El Segundo Coupe)',''); if(!name) return;
+  const series=prompt('Categoria / serie (es. HW Fan Driven)','HW Fan Driven')||'Altro';
+  const codes=prompt('Codici varianti separati da virgola (es. JJJ57, JJL17) — puoi lasciarli vuoti e aggiungerli dopo','');
+  const variants=(codes||'').split(',').map(s=>s.trim().toUpperCase()).filter(Boolean).map(code=>({code,type:'normale',extra:'',color:''}));
+  if(!variants.length) variants.push({code:'—',type:'normale',extra:'',color:''});
+  MANUAL.push({year,num,name,series,variants,manual:true});
+  localStorage.setItem('hw_manual',JSON.stringify(MANUAL)); buildCatOptions(); render();
+  document.getElementById('status').textContent='✅ Macchina aggiunta. Ora aprila e spunta le varianti.';
+};
+document.getElementById('exp').onclick=()=>{const b=new Blob([JSON.stringify({flags:S,manual:MANUAL},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hot-wheels-backup.json';a.click();};
+document.getElementById('imp').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result); S=d.flags||d; MANUAL=d.manual||[]; localStorage.setItem('hw3',JSON.stringify(S)); localStorage.setItem('hw_manual',JSON.stringify(MANUAL)); buildCatOptions(); render();}catch(err){alert('Backup non valido');}};r.readAsText(f);};
+document.getElementById('reset').onclick=()=>{if(confirm('Azzero tutti i flag, note e macchine aggiunte?')){S={};MANUAL=[];localStorage.removeItem('hw3');localStorage.removeItem('hw_manual');render();}};
+document.getElementById('reload').onclick=loadAll;
+loadAll();
+</script></body></html>
