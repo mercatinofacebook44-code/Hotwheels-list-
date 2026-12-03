@@ -55,10 +55,6 @@ function render(){
 }
 ['q','cat','f'].forEach(id=>document.getElementById(id).addEventListener('input',render));
 document.getElementById('y').addEventListener('change',()=>{buildCat();render();});
-const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='hot-wheels-backup.json';a.click();};
-if(!f)return;const r=new FileReader();r.onload=()=>{S=JSON.parse(r.result);localStorage.setItem('hw_v69',JSON.stringify(S));render();};r.readAsText(f);};
-localStorage.removeItem('hw_v69');render();}};
- localStorage.setItem('hw_v69',JSON.stringify(S)); render(); alert('Ripristinate le 69 della tua lista!');};
 
 document.getElementById('saveDownload').onclick=()=>{
   const stamp='hw_'+Date.now();
